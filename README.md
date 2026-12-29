@@ -84,13 +84,13 @@ Most AI tools hand you code and hope it works. These modes test the answer inste
 
 ### Models
 
-Four free models from [OpenRouter](https://openrouter.ai):
+Free models from [OpenRouter](https://openrouter.ai), in this order:
 
-- **Cohere North Mini Code** (default)
-- **NVIDIA Nemotron 3 Ultra**
+- **NVIDIA Nemotron 3.5 Super VL** (default) and **Nemotron 3.5 Lightning**
 - **Google Gemma 4 31B** and **Gemma 4 26B**
+- **NVIDIA Nemotron 3 Ultra** (last: its provider endpoint was returning errors in December 2026)
 
-North Mini Code and Nemotron 3 Ultra passed every mode in real tests. The Gemma models' free tier was frequently busy during testing; when a model is busy, the request moves to another one and the studio says so. A model that was refused in the last minute or so is marked "busy right now" in the model picker.
+Free models come and go: OpenRouter retired Cohere North Mini Code, which used to be the default. The Gemma models' free tier is frequently busy; when a model is busy, the request moves to another one and the studio says so. A model that was refused in the last minute or so is marked "busy right now" in the model picker.
 
 The server only offers OpenRouter's official `:free` variants from established publishers, skips any model scheduled to be retired within 60 days, and skips models whose description says prompts are retained. If the curated models disappear, it falls back to anything that passes those rules. The list is configurable with `MODEL_ALLOWLIST`.
 

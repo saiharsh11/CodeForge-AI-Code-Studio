@@ -36,7 +36,7 @@ interface Scenario {
 
 const SCENARIOS: Scenario[] = [
   {
-    tab: 'Generate', language: 'TypeScript', file: 'useDebounce.ts', model: 'North Mini Code',
+    tab: 'Generate', language: 'TypeScript', file: 'useDebounce.ts', model: 'Nemotron 3.5 Super VL',
     prompt: 'Build a debounce hook in React',
     typeSpeed: 1, mono: false,
     inputPlaceholder: 'Describe what you want to build…',
@@ -55,7 +55,7 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
-    tab: 'Review', language: 'Python', file: 'auth.py', model: 'Nemotron 3 Ultra',
+    tab: 'Review', language: 'Python', file: 'auth.py', model: 'Gemma 4 31B',
     prompt: `def login(email, password):
     user = db.execute(f"SELECT * FROM users WHERE email = '{email}'")
     if user and user.password == password:

@@ -46,16 +46,18 @@ let modelCache = { at: 0, models: [] };
 const TRUSTED_PUBLISHERS = (process.env.TRUSTED_PUBLISHERS || 'google,nvidia,cohere,meta-llama,mistralai,microsoft,openai,ibm-granite')
   .split(',').map((s) => s.trim()).filter(Boolean);
 // Order matters: the first model is the default, and busy models fall back to the others.
-// North Mini Code and Nemotron 3 Ultra passed every format check in real tests
-// (2026-11-09). The Gemma 4 models are included for choice and because they support
-// zero-data-retention endpoints, but their free tier was often busy in testing, so they
-// come last. Keep this list in sync with the "Model & provider access" guardrail on the
+// 2026-12-29: OpenRouter dropped North Mini Code, and Nemotron 3 Ultra's provider
+// endpoint started returning 404, so the Nemotron 3.5 models now lead. The Gemma 4
+// models support zero-data-retention endpoints but their free tier is often busy, so
+// they come after. Nemotron 3 Ultra stays last in case its endpoint comes back.
+// Keep this list in sync with the "Model & provider access" guardrail on the
 // OpenRouter key, or requests to the missing models will be rejected.
 const MODEL_ALLOWLIST = (process.env.MODEL_ALLOWLIST || [
-  'cohere/north-mini-code:free',
-  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'nvidia/nemotron-3.5-super-vl:free',
+  'nvidia/nemotron-3.5-lightning:free',
   'google/gemma-4-31b-it:free',
   'google/gemma-4-26b-a4b-it:free',
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
 ].join(',')).split(',').map((s) => s.trim()).filter(Boolean);
 const MIN_DAYS_LEFT = 60;
 const RETENTION_WARNING = /(prompts?|inputs?|outputs?|data)[^.]{0,60}\b(retain|retained|logged|stored|used (for|to) (train|improve))|\b(may|will) be used (for|to) (train|improve)/i;
@@ -192,6 +194,7 @@ function upstreamError(status, body) {
   } catch { }
   if (status === 429) return 'This model is rate-limited right now. Try again in a moment or pick another model.';
   if (status === 401 || status === 403) return 'The server API key was rejected.';
+  if (status === 404) return 'This model is unavailable at its provider right now. Pick another model.';
   return `Model provider returned ${status}${detail ? `: ${String(detail).slice(0, 300)}` : '.'}`;
 }
 
@@ -214,7 +217,8 @@ function markOk(key) {
 function markFail(key, status) {
   const h = health.get(key) || { ok: 0, fail: 0, coolUntil: 0 };
   h.fail += 1;
-  h.coolUntil = Date.now() + (status === 429 ? 90_000 : 30_000);
+  // A 404 means the provider's endpoint is gone, not just busy, so skip it for longer.
+  h.coolUntil = Date.now() + (status === 404 ? 600_000 : status === 429 ? 90_000 : 30_000);
   health.set(key, h);
 }
 const coolingDown = (key) => (health.get(key)?.coolUntil || 0) > Date.now();
@@ -223,7 +227,9 @@ const score = (key) => {
   return h ? (h.ok + 1) / (h.ok + h.fail + 2) : 0.5;
 };
 
-const RETRYABLE = (status) => status === 408 || status === 429 || status >= 500;
+// 404: OpenRouter still lists the model but its provider endpoint has gone away, so
+// another model can still answer.
+const RETRYABLE = (status) => status === 404 || status === 408 || status === 429 || status >= 500;
 const MAX_ATTEMPTS = 3;
 
 function pickCandidates(models, requested, approxTokens) {
